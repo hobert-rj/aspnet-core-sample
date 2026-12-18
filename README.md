@@ -1,20 +1,77 @@
-# ASP.NET Core Test Project
-This repository contains a project created for educational purposes, aiming to explore various features of ASP.NET Core, a framework for building web applications and services. The project includes the following components and features:
+# ASP.NET Core Sample Project
 
-- **MVC (Model-View-Controller) Pattern**: It uses the MVC architectural pattern to organize the codebase into separate components for models, views, and controllers, enhancing maintainability.
+A sample ASP.NET Core 6 MVC application built as a learning exercise to explore layered architecture and a set of framework features: Identity authentication, custom filters, exception handling, structured logging, file exports, and automated tests.
 
-- **Clean Architecture**: The project adheres to Clean Architecture principles, emphasizing the separation of concerns and modular design.
+This is an educational/sample project rather than production software, and it targets .NET 6 (out of support).
 
-- **SOLID Principles**: It follows SOLID principles, which are a set of design principles for writing maintainable and scalable code.
+## What's inside
 
-- **Unit Tests and Integration Tests**: The project incorporates both unit tests (testing individual parts of the code) and integration tests (testing interactions between components) to ensure the application functions correctly.
+- `AspNetCoreTestProject.Core` — domain entities (`Person`, `Country`), Identity entities, DTOs, enums, service contracts, and service implementations.
+- `AspNetCoreTestProject.Infrastructure` — EF Core `ApplicationDbContext`, repositories, and migrations.
+- `AspNetCoreTestProject.UI` — MVC controllers, Razor views, custom filters, middleware, `wwwroot` assets, and application configuration.
+- `AspNetCoreTestProject.ServiceTests` — unit tests for the services.
+- `AspNetCoreTestProject.ControllerTests` — unit tests for `PersonsController`.
+- `AspNetCoreTestProject.IntegrationTests` — integration tests using `WebApplicationFactory`.
 
-- **Entity Framework Code First**: It employs Entity Framework in a code-first approach, allowing the definition of data models in code and generating the database schema from these definitions.
+## Features
 
-- **Entities: Person and Country**: The project includes two main data entities, "Person" and "Country," which can be managed through CRUD (Create, Read, Update, Delete) operations.
+- **Persons management** — list, search, and sort persons; create, edit, and delete records. Person data includes name, email, date of birth, gender, country, address, and newsletter preference.
+- **Countries** — countries are used as options in person forms and can be bulk-imported from an `.xlsx` file (expects a worksheet named `Countries` with country names in column A starting at row 2).
+- **Authentication and authorization** — ASP.NET Core Identity registration, login, and logout. Users choose a `User` or `Admin` role when registering; a fallback policy requires authentication by default, and the Admin area (`/Admin/Home/Index`) requires the `Admin` role.
+- **Exports** — persons can be downloaded as PDF (Rotativa / wkhtmltopdf), CSV (CsvHelper), and Excel (EPPlus).
+- **Filters and middleware** — custom action, result, resource, authorization, and exception filters, plus `ExceptionHandlingMiddleware` and Serilog request logging.
+- **Validation** — DataAnnotations on DTOs and ModelState validation in controllers, with service-level validation helpers.
+- **Logging** — Serilog configured in `appsettings.json` with console, rolling file, SQL Server, and Seq sinks.
 
-- **User Authentication and Authorization**: It offers user registration, login functionality, and role-based authorization, enabling different levels of access for authenticated users.
+## Tech stack
 
-- **Exporting to PDF and Excel**: The application provides the ability to generate PDF and Excel files from data, allowing users to export and share information in these formats.
+- C#, .NET 6 (`net6.0`), ASP.NET Core MVC with Razor views
+- Entity Framework Core 6 with the SQL Server provider and code-first migrations
+- ASP.NET Core Identity
+- Rotativa.AspNetCore (PDF), EPPlus (Excel), CsvHelper (CSV)
+- Serilog (Console, File, MSSqlServer, Seq)
+- xUnit, Moq, FluentAssertions, AutoFixture, and `Microsoft.AspNetCore.Mvc.Testing` for tests
 
-This project serves as a practical exploration of these concepts and features within the context of ASP.NET Core.
+## Getting started
+
+### Prerequisites
+
+- .NET 6 SDK
+- SQL Server: the checked-in configuration uses `(localdb)\MSSQLLocalDB` (available on Windows with Visual Studio). Update `ConnectionStrings:DefaultConnection` in `AspNetCoreTestProject.UI/appsettings.json` for another SQL Server instance.
+- Optional: a Seq server at `http://localhost:5341` (a Seq sink is configured in `appsettings.json`).
+- PDF export uses the bundled Windows executable `AspNetCoreTestProject.UI/wwwroot/Rotativa/wkhtmltopdf.exe`.
+
+### Database setup
+
+The application does not create the database or apply migrations at startup. Apply the two included migrations (`Initial` and `IdentityTables`) before the first run. This requires the `dotnet-ef` tool matching EF Core 6:
+
+```bash
+dotnet tool install --global dotnet-ef --version 6.*
+dotnet ef database update --project AspNetCoreTestProject.Infrastructure --startup-project AspNetCoreTestProject.UI
+```
+
+### Run the application
+
+```bash
+dotnet restore
+dotnet run --project AspNetCoreTestProject.UI
+```
+
+The launch profile listens at `https://localhost:5153` (see `AspNetCoreTestProject.UI/Properties/launchSettings.json`).
+
+## Tests
+
+```bash
+dotnet test
+```
+
+- `AspNetCoreTestProject.ServiceTests` checks person and country services with mocked repositories.
+- `AspNetCoreTestProject.ControllerTests` checks `PersonsController` actions with mocked services.
+- `AspNetCoreTestProject.IntegrationTests` uses `CustomWebApplicationFactory`, which replaces SQL Server with an EF Core InMemory database and runs with the `Test` environment.
+
+## Notes and limitations
+
+- Learning/sample project; not maintained as production software.
+- Targets .NET 6, which is out of support.
+- The default configuration is Windows-oriented (LocalDB connection string and bundled `wkhtmltopdf.exe`).
+- Database schema changes are handled with EF Core migrations; there is no automatic migration at startup.
